@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HAPROXY 포트 관리</title>
+    <link rel="icon" type="image/png" href="/static/images/haproxy.png">
+    <link rel="stylesheet" href="/static/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <div class="app-container">
+        <!-- 사이드바 -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h2>
+                    <img src="/static/images/haproxy.png" alt="HAProxy Logo">
+                    HAPROXY
+                </h2>
+                <p>포트 관리   |   NPK</p>
+            </div>
+            <nav class="sidebar-nav">
+                <a href="#" class="nav-item active" onclick="showPage('dashboard')">
+                    <span class="nav-text">대시보드</span>
+                </a>
+                <a href="#" class="nav-item" onclick="showPage('server-management')">
+                    <span class="nav-text">서버 관리</span>
+                </a>
+                <a href="#" class="nav-item" onclick="showPage('port-management')">
+                    <span class="nav-text">포트 관리</span>
+                </a>
+            </nav>
+        </aside>
+
+        <!-- 메인 콘텐츠 -->
+        <main class="main-content">
+            <!-- 대시보드 페이지 -->
+            <div id="dashboard-page" class="page active">
+                <header class="page-header-title">
+                    <h1>대시보드</h1>
+                </header>
+
+                <!-- 통계 카드 -->
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-icon">
+                            <img src="/static/images/port.png" alt="전체 포트" class="stat-icon-img">
+                        </div>
+                        <div class="stat-info">
+                            <div class="stat-label">전체 포트</div>
+                            <div class="stat-value" id="dash-total">301</div>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon">
+                            <img src="/static/images/server.png" alt="전체 포트" class="stat-icon-img">
+                        </div>
+                        <div class="stat-info">
+                            <div class="stat-label">서버</div>
+                            <div class="stat-value" id="server-total">-</div>
+                        </div>
+                    </div>
+                   <div class="stat-card">
+                        <div class="stat-icon">
+                            <img src="/static/images/on.png" alt="사용 중" class="stat-icon-img">
+                        </div>
+                        <div class="stat-info">
+                            <div class="stat-label">사용 중</div>
+                            <div class="stat-value" id="dash-used">-</div>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon">
+                            <img src="/static/images/off.png" alt="사용 가능" class="stat-icon-img">
+                        </div>
+                        <div class="stat-info">
+                            <div class="stat-label">사용 가능</div>
+                            <div class="stat-value" id="dash-available">-</div>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon">
+                            <img src="/static/images/able.png" alt="사용률" class="stat-icon-img">
+                        </div>
+                        <div class="stat-info">
+                            <div class="stat-label">사용률</div>
+                            <div class="stat-value" id="dash-usage">-%</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="charts-grid">
+                    <div class="chart-container">
+                        <h3>포트 범위별 사용 현황</h3>
+                        <canvas id="barChart"></canvas>
+                    </div>
+                    <div class="chart-container">
+                        <h3>전체 사용 비율</h3>
+                        <canvas id="doughnutChart"></canvas>
+                    </div>
+                </div>
+                
+                <div class="chart-full-width">
+                    <div class="chart-container">
+                        <h3>서버별 사용률</h3>
+                        <canvas id="serverChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 서버 관리 페이지 -->
+            <div id="server-management-page" class="page">
+                <header class="page-header-title">
+                    <h1>서버 관리</h1>
+                </header>
+                
+                <div class="page-toolbar">
+                    <div class="toolbar-left">
+                        <button class="btn btn-primary btn-with-icon" onclick="showServerModal()">
+                            <img src="/static/images/add.png" alt="서버 등록" class="btn-icon">
+                            <span>서버 등록</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 서버 목록 테이블 -->
+                <div class="table-wrapper">
+                    <table class="port-table">
+                        <thead>
+                            <tr>
+                                <th style="width: 20%;">서버 이름</th>
+                                <th style="width: 30%;">IP 범위</th>
+                                <th style="width: 20%;">생성일</th>
+                                <th style="width: 30%;"></th>
+                            </tr>
+                        </thead>
+                        <tbody id="serverTableBody">
+                            <!-- 동적 생성 -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- 포트 관리 페이지 -->
+            <div id="port-management-page" class="page">
+                <header class="page-header-title">
+                    <h1>포트 관리</h1>
+                </header>
+                
+                <div class="page-toolbar">
+                    <div class="toolbar-left">
+                        <button class="btn btn-primary btn-with-icon" onclick="showAddModal()">
+                            <img src="/static/images/add.png" alt="추가" class="btn-icon">
+                            <span>포트 추가</span>
+                        </button>
+                        <div class="dropdown">
+                            <button class="btn btn-secondary btn-with-icon" onclick="toggleDropdown(event)">
+                                <img src="/static/images/export.png" alt="내보내기" class="btn-icon">
+                                <span>내보내기</span>
+                                <span class="dropdown-arrow">▼</span>
+                            </button>
+                            <div class="dropdown-content" id="exportDropdown">
+                                <a href="#" onclick="exportCSV(); return false;">CSV로 내보내기</a>
+                            </div>
+                        </div>
+                        <!-- <button class="btn btn-secondary btn-with-icon" onclick="loadPorts()">
+                            <img src="/static/images/refresh.png" alt="새로고침" class="btn-icon">
+                            <span>새로고침</span>
+                        </button> -->
+                    </div>
+                    <div class="toolbar-right">
+                        <input type="text" id="searchInput" class="search-input" placeholder="IP 주소, 포트 번호, 서버 이름 검색..." onkeyup="filterPorts()">
+                    </div>
+                </div>
+
+                <!-- ⭐ 테이블 구조 변경 -->
+                <div class="table-wrapper">
+                    <table class="port-table">
+                        <thead>
+                            <tr>
+                                <th style="width: 14%; cursor: pointer;" onclick="sortTable('server_name_display')">
+                                    서버 <span id="sort-server_name_display"></span>
+                                </th>
+                                <th style="width: 14%; cursor: pointer;" onclick="sortTable('port')">
+                                    HAProxy Port <span id="sort-port">▼</span>
+                                </th>
+                                <th style="width: 14%; cursor: pointer;" onclick="sortTable('created_at')">
+                                    생성일 <span id="sort-created_at"></span>
+                                </th>
+                                <th style="width: 14%; cursor: pointer;" onclick="sortTable('server_ip')">
+                                    Server IP <span id="sort-server_ip"></span>
+                                </th>
+                                <th style="width: 14%; cursor: pointer;" onclick="sortTable('server_port')">
+                                    Server Port <span id="sort-server_port"></span>
+                                </th>
+                                <th style="width: 30%;">Memo</th>
+                            </tr>
+                        </thead>
+                        <tbody id="portTableBody">
+                            <!-- 동적 생성 -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- 페이지네이션 -->
+                <div class="pagination" id="pagination">
+                    <!-- 동적 생성 -->
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- ⭐ 서버 등록 모달 (새로 추가) -->
+    <div id="serverModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>서버 등록</h2>
+                <span class="close" onclick="closeServerModal()">&times;</span>
+            </div>
+            
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>서버 이름</label>
+                    <input type="text" id="serverName" placeholder="예: Development Server">
+                </div>
+
+                <div class="form-group">
+                    <label>IP 범위 - 시작</label>
+                    <div class="ip-input-group">
+                        <input type="number" id="serverIpStart1" min="0" max="255" placeholder="10">
+                        <span>.</span>
+                        <input type="number" id="serverIpStart2" min="0" max="255" placeholder="1">
+                        <span>.</span>
+                        <input type="number" id="serverIpStart3" min="0" max="255" placeholder="1">
+                        <span>.</span>
+                        <input type="number" id="serverIpStart4" min="0" max="255" placeholder="0">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>IP 범위 - 종료</label>
+                    <div class="ip-input-group">
+                        <input type="number" id="serverIpEnd1" min="0" max="255" placeholder="10">
+                        <span>.</span>
+                        <input type="number" id="serverIpEnd2" min="0" max="255" placeholder="1">
+                        <span>.</span>
+                        <input type="number" id="serverIpEnd3" min="0" max="255" placeholder="1">
+                        <span>.</span>
+                        <input type="number" id="serverIpEnd4" min="0" max="255" placeholder="200">
+                    </div>
+                </div>
+            </div>
+
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeServerModal()">취소</button>
+                <button class="btn btn-primary" onclick="addServer()">등록</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 서버 수정 모달 -->
+    <div id="serverEditModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>서버 수정</h2>
+                <span class="close" onclick="closeServerEditModal()">&times;</span>
+            </div>
+            
+            <div class="modal-body">
+                <input type="hidden" id="editServerId">
+                
+                <div class="form-group">
+                    <label>서버 이름</label>
+                    <input type="text" id="editServerName" placeholder="예: Development Server">
+                </div>
+
+                <div class="form-group">
+                    <label>IP 범위 - 시작</label>
+                    <div class="ip-input-group">
+                        <input type="number" id="editServerIpStart1" min="0" max="255" placeholder="10">
+                        <span>.</span>
+                        <input type="number" id="editServerIpStart2" min="0" max="255" placeholder="1">
+                        <span>.</span>
+                        <input type="number" id="editServerIpStart3" min="0" max="255" placeholder="1">
+                        <span>.</span>
+                        <input type="number" id="editServerIpStart4" min="0" max="255" placeholder="0">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>IP 범위 - 종료</label>
+                    <div class="ip-input-group">
+                        <input type="number" id="editServerIpEnd1" min="0" max="255" placeholder="10">
+                        <span>.</span>
+                        <input type="number" id="editServerIpEnd2" min="0" max="255" placeholder="1">
+                        <span>.</span>
+                        <input type="number" id="editServerIpEnd3" min="0" max="255" placeholder="1">
+                        <span>.</span>
+                        <input type="number" id="editServerIpEnd4" min="0" max="255" placeholder="200">
+                    </div>
+                </div>
+            </div>
+
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeServerEditModal()">취소</button>
+                <button class="btn btn-primary" onclick="updateServer()">수정</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ⭐ 포트 추가 모달 (수정) -->
+    <div id="addModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>포트 추가</h2>
+                <span class="close" onclick="closeAddModal()">&times;</span>
+            </div>
+            
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>HAProxy 포트 번호</label>
+                    <div class="input-with-button">
+                        <input type="number" id="addPort" min="50000" max="50300" placeholder="50000">
+                        <button type="button" class="btn btn-secondary btn-small" onclick="showPortSelector('add')">
+                            포트 선택
+                        </button>
+                    </div>
+                </div>
+
+                <!-- ⭐ 서버 선택 드롭다운 추가 -->
+                <div class="form-group">
+                    <label>서버 선택</label>
+                    <select id="addServerSelect" onchange="onServerChange('add')">
+                        <option value="">서버를 선택하세요</option>
+                        <!-- JavaScript로 동적 생성 -->
+                    </select>
+                </div>
+
+                <!-- ⭐ Server IP 입력 (앞 3자리 자동, 마지막만 입력) -->
+                <div class="form-group">
+                    <label>Server IP</label>
+                    <div class="ip-input-group">
+                        <input type="number" id="addIp1" min="0" max="255" placeholder="10" readonly style="background: #f0f0f0;">
+                        <span>.</span>
+                        <input type="number" id="addIp2" min="0" max="255" placeholder="1" readonly style="background: #f0f0f0;">
+                        <span>.</span>
+                        <input type="number" id="addIp3" min="0" max="255" placeholder="1" readonly style="background: #f0f0f0;">
+                        <span>.</span>
+                        <input type="number" id="addIp4" min="0" max="255" placeholder="0">
+                    </div>
+                    <small style="color: #666;">서버를 선택하면 앞부분이 자동으로 입력됩니다.</small>
+                </div>
+
+                <!-- ⭐ Server Port (포트2 → 서버 포트) -->
+                <div class="form-group">
+                    <label>Server Port</label>
+                    <input type="number" id="addServerPort" min="1" max="65535" placeholder="3389">
+                </div>
+
+                <div class="form-group">
+                    <label>비고 (선택)</label>
+                    <textarea id="addNote" rows="3" placeholder="메모를 입력하세요 (예: 개발팀 테스트 서버)"></textarea>
+                </div>
+            </div>
+
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeAddModal()">취소</button>
+                <button class="btn btn-primary" onclick="addPort()">추가</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ⭐ 수정 모달 (수정) -->
+    <div id="editModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>포트 수정</h2>
+                <span class="close" onclick="closeEditModal()">&times;</span>
+            </div>
+            
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>기존 HAProxy 포트</label>
+                    <input type="number" id="editOldPort" readonly>
+                </div>
+
+                <div class="form-group">
+                    <label>새 HAProxy 포트</label>
+                    <div class="input-with-button">
+                        <input type="number" id="editNewPort" min="50000" max="50300">
+                        <button type="button" class="btn btn-secondary btn-small" onclick="showPortSelector('edit')">
+                            포트 선택
+                        </button>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>서버 선택</label>
+                    <select id="editServerSelect" onchange="onServerChange('edit')">
+                        <option value="">서버를 선택하세요</option>
+                        <!-- JavaScript로 동적 생성 -->
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Server IP</label>
+                    <div class="ip-input-group">
+                        <input type="number" id="editIp1" min="0" max="255" readonly style="background: #f0f0f0;">
+                        <span>.</span>
+                        <input type="number" id="editIp2" min="0" max="255" readonly style="background: #f0f0f0;">
+                        <span>.</span>
+                        <input type="number" id="editIp3" min="0" max="255" readonly style="background: #f0f0f0;">
+                        <span>.</span>
+                        <input type="number" id="editIp4" min="0" max="255">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Server Port</label>
+                    <input type="number" id="editServerPort" min="1" max="65535">
+                </div>
+
+                <div class="form-group">
+                    <label>비고 (선택)</label>
+                    <textarea id="editNote" rows="3" placeholder="메모를 입력하세요"></textarea>
+                </div>
+            </div>
+
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeEditModal()">취소</button>
+                <button class="btn btn-primary" onclick="updatePort()">수정</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 포트 선택 모달 -->
+    <div id="portSelectorModal" class="modal">
+        <div class="modal-content" style="max-width: 400px;">
+            <div class="modal-header">
+                <h2>사용 가능한 포트 선택</h2>
+                <span class="close" onclick="closePortSelector()">&times;</span>
+            </div>
+            
+            <div class="modal-body">
+                <div class="form-group">
+                    <input type="text" id="portSearchInput" placeholder="포트 번호 검색..." onkeyup="filterPortList()">
+                </div>
+                
+                <div class="port-list-container">
+                    <div id="portList" class="port-list">
+                        <!-- 동적 생성 -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script type="module" src="/static/js/main.js"></script>
+</body>
+</html>

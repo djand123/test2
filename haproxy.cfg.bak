@@ -1,0 +1,411 @@
+global
+        log /dev/log    local0
+        log /dev/log    local1 notice
+        chroot /var/lib/haproxy
+        daemon
+
+        maxconn 20000                     # Allow high concurrency
+        nbthread 16                        # Adjust to number of CPU cores
+        tune.bufsize 65536               # Bigger TCP buffer for RDP
+        tune.ssl.default-dh-param 2048   # Secure if SSL is used later
+        cpu-map auto:1/1-16 0-15           # Map threads to CPUs (optional)
+        stats socket /run/haproxy/admin.sock mode 660 level admin expose-fd listeners
+
+        user haproxy
+        group haproxy
+
+
+defaults
+        log     global
+        mode    tcp
+        option  tcplog
+        option  dontlognull
+
+        timeout connect 3s
+        timeout client  10m
+        timeout tunnel  10m
+        timeout server  10m
+
+        maxconn 10000
+
+        errorfile 400 /etc/haproxy/errors/400.http
+        errorfile 403 /etc/haproxy/errors/403.http
+        errorfile 408 /etc/haproxy/errors/408.http
+        errorfile 500 /etc/haproxy/errors/500.http
+        errorfile 502 /etc/haproxy/errors/502.http
+        errorfile 503 /etc/haproxy/errors/503.http
+        errorfile 504 /etc/haproxy/errors/504.http
+
+
+
+
+frontend out1_frontend
+    bind *:50001
+    default_backend out1_backend
+
+backend out1_backend
+    balance leastconn
+    option tcpka     
+    server kr-r730-109 10.1.187.7:3389
+
+
+
+frontend text1_frontend
+    bind *:50002
+    default_backend text1_backend
+
+backend text1_backend
+    balance leastconn
+    option tcpka
+    server kr-r730-107 10.1.187.5:3389
+
+
+
+
+
+
+
+
+frontend iceberg01_frontend
+    bind *:50004
+    default_backend iceberg01_backend
+
+backend iceberg01_backend
+    balance leastconn
+    option tcpka
+    server kr-r730-020 10.1.187.8:3389
+
+frontend iceberg02_frontend
+    bind *:50006
+    default_backend iceberg02_backend
+
+backend iceberg02_backend
+    balance leastconn
+    option tcpka
+    server kr-r730-020 10.1.187.4:3389
+
+frontend text4_frontend
+    bind *:50008
+    default_backend text4_backend
+
+backend text4_backend
+    balance leastconn
+    option tcpka
+    server kr-r730-020 10.1.187.6:3389
+
+frontend iceberg04_frontend
+    bind *:50009
+    default_backend iceberg04_backend
+
+backend iceberg04_backend
+    balance leastconn
+    option tcpka
+    server kr-r730-020 10.1.187.3:3389
+
+frontend npk2_frontend
+    bind *:50010
+    default_backend npk2_backend
+
+backend npk2_backend
+    balance leastconn
+    option tcpka
+    server kr-r730-020 10.1.187.2:3389
+
+frontend npk3_frontend
+    bind *:50011
+    default_backend npk3_backend
+
+backend npk3_backend
+    balance leastconn
+    option tcpka
+    server kr-r730-020 10.1.187.10:3389
+
+
+frontend text3_frontend
+    bind *:50005
+    default_backend text3_backend
+
+backend text3_backend
+    balance leastconn
+    option tcpka
+    server kr-r930-002 10.1.186.3:3389
+
+
+frontend text5_frontend
+    bind *:50012
+    default_backend text5_backend
+
+backend text5_backend
+    balance leastconn
+    option tcpka
+    server kr-r930-002 10.1.186.4:3389
+
+frontend npk4_frontend
+    bind *:50014
+    default_backend npk4_backend
+
+backend npk4_backend
+    balance leastconn
+    option tcpka
+    server kr-r930-002 10.1.186.6:3389
+
+
+frontend iceberg05_frontend
+    bind *:50013
+    default_backend iceberg05_backend
+
+backend iceberg05_backend
+    balance leastconn
+    option tcpka
+    server kr-r730-020 10.1.187.11:3389
+
+
+frontend latis1_frontend
+    bind *:50007
+    default_backend latis1_backend
+
+backend latis1_backend
+    balance leastconn
+    option tcpka
+    server kr-r930-002 10.1.186.5:3389
+
+
+frontend npk5_frontend
+    bind *:50015
+    default_backend npk5_backend
+
+backend npk5_backend
+    balance leastconn
+    option tcpka
+    server kr-r730-020 10.1.187.12:3389
+
+
+frontend npk6_frontend
+    bind *:50016
+    default_backend npk6_backend
+
+backend npk6_backend
+    balance leastconn
+    option tcpka
+    server kr-r730-020 10.1.187.13:3389
+
+
+frontend npk7_frontend
+    bind *:50017
+    default_backend npk7_backend
+
+backend npk7_backend
+    balance leastconn
+    option tcpka
+    server kr-r730-020 10.1.187.14:3389
+
+
+frontend npk8_frontend
+    bind *:50018
+    default_backend npk8_backend
+
+backend npk8_backend
+    balance leastconn
+    option tcpka
+    server kr-r730-020 10.1.187.15:3389
+
+
+frontend npk9_frontend
+    bind *:50019
+    default_backend npk9_backend
+
+backend npk9_backend
+    balance leastconn
+    option tcpka
+    server kr-r730-020 10.1.187.16:3389
+
+
+
+
+
+frontend npk11_frontend
+    bind *:50021
+    default_backend npk11_backend
+
+backend npk11_backend
+    balance leastconn
+    option tcpka
+    server kr-r930-002 10.1.186.8:3389
+
+
+
+
+
+
+
+
+
+
+
+frontend text6_frontend
+    bind *:50024
+    default_backend text6_backend
+
+backend text6_backend
+    option tcpka
+    balance leastconn
+    server kr-r930-002 10.1.186.249:3389
+
+
+frontend npk14_frontend
+    bind *:50025
+    default_backend npk14_backend
+
+backend npk14_backend
+    option tcpka
+    balance leastconn
+    server kr-r730-019 10.1.188.3:22
+
+
+
+
+
+frontend text7_frontend
+    bind *:50027
+    default_backend text7_backend
+
+backend text7_backend
+    option tcpka
+    balance leastconn
+    server kr-r930-002 10.1.186.12:3389
+
+
+frontend Martin-dev1-SSH
+    bind *:50028
+    default_backend Martin-dev1-SSH
+
+backend Martin-dev1-SSH
+    option tcpka
+    balance leastconn
+    server kr-r930-002 10.1.186.15:22
+
+
+
+
+
+frontend gmshare03
+    bind *:50030
+    default_backend 109
+
+backend 109
+    option tcpka
+    balance leastconn
+    server kr-r930-002 10.1.186.17:3389
+
+
+frontend Latis-VM-Dvi
+    bind *:50031
+    default_backend 110
+
+backend 110
+    option tcpka
+    balance leastconn
+    server kr-r930-002 10.1.186.18:3389
+
+
+frontend Axium-Monitor
+    bind *:50032
+    default_backend 110-Axium
+
+backend 110-Axium
+    option tcpka
+    balance leastconn
+    server kr-r930-002 10.1.186.19:3389
+
+
+
+
+
+frontend GM-5.135
+    bind *:50034
+    default_backend GM-remote1
+
+backend GM-remote1
+    option tcpka
+    balance leastconn
+    server LGip 192.168.5.135
+
+frontend text2_frontend
+    bind *:50003
+    default_backend text2_backend
+
+backend text2_backend
+    option tcpka
+    balance leastconn
+    server kr-r730-001 10.1.1.16:22
+
+
+frontend npk13_frontend
+    bind *:50023
+    default_backend npk13_backend
+
+backend npk13_backend
+    option tcpka
+    balance leastconn
+    server kr-r930-002 10.1.186.12:3389
+
+
+frontend npk15_frontend
+    bind *:50026
+    default_backend npk15_backend
+
+backend npk15_backend
+    option tcpka
+    balance leastconn
+    server kr-r930-002 10.1.186.14:22
+
+
+frontend Axium120
+    bind *:50033
+    default_backend 120
+
+backend 120
+    option tcpka
+    balance leastconn
+    server kr-r930-002 10.1.186.20:3389
+
+
+frontend npk12_frontend
+    bind *:50022
+    default_backend npk12_backend
+
+backend npk12_backend
+    option tcpka
+    balance leastconn
+    server kr-r930-002 10.1.186.9:3389
+
+
+frontend gm_out01
+    bind *:50029
+    default_backend 114
+
+backend 114
+    option tcpka
+    balance leastconn
+    server kr-r930-002 10.1.186.16:3389
+
+frontend port_50000_frontend
+    bind *:50000
+    default_backend port_50000_backend
+
+backend port_50000_backend
+    option tcpka
+    balance leastconn
+    server server_50000 13.13.13.1:6900
+
+
+
+
+
+
+
+
+
+
+
+
